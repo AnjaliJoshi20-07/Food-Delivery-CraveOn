@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CraveOn – Food delivered fast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">Crave<span>On</span></a>
+    <label class="search">
+      <span class="sr">Search dishes</span>
+      <input id="search" type="search" placeholder="Search biryani, pizza, momos…">
+    </label>
+    <button class="cart-btn" id="openCart" aria-label="Open cart">
+      Cart <b id="cartCount">0</b>
+    </button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Hungry? Your next meal is 30 minutes away.</h1>
+      <p>Pick a dish, add it to your cart and we'll bring it to your door.</p>
+    </section>
+
+    <nav class="chips" id="chips" aria-label="Categories"></nav>
+
+    <section>
+      <h2 id="gridTitle">All dishes</h2>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="empty" hidden>No dishes match your search. Try another name or category.</p>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Your cart" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Your cart</h2>
+      <button id="closeCart" aria-label="Close cart">✕</button>
+    </div>
+    <ul class="cart-list" id="cartList"></ul>
+    <div class="drawer-foot">
+      <div class="row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+      <div class="row"><span>Delivery</span><span id="delivery">₹0</span></div>
+      <div class="row total"><span>Total</span><span id="total">₹0</span></div>
+      <button class="primary" id="checkout">Place order</button>
+    </div>
+  </aside>
+
+  <section class="tracker" id="tracker" hidden>
+    <h3 id="trackTitle">Order placed</h3>
+    <ol id="steps">
+      <li>Order placed</li><li>Preparing</li><li>On the way</li><li>Delivered</li>
+    </ol>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
