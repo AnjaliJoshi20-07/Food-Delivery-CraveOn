@@ -10,54 +10,59 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#">Crave<span>On</span></a>
+    <a class="brand" href="#/">Crave<span>On</span></a>
     <label class="search">
-      <span class="sr">Search dishes</span>
-      <input id="search" type="search" placeholder="Search biryani, pizza, momos…">
+      <span class="sr">Search dishes, restaurants or cuisines</span>
+      <input id="search" type="search" placeholder="Search dishes, restaurants, cuisines…">
     </label>
-    <button class="cart-btn" id="openCart" aria-label="Open cart">
-      Cart <b id="cartCount">0</b>
-    </button>
+    <nav class="nav">
+      <a href="#/orders">Orders</a>
+      <button id="savedBtn" aria-pressed="false">♥ Saved</button>
+      <button class="cart-btn" id="openCart" aria-label="Open cart">Cart <b id="cartCount">0</b></button>
+    </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <h1>Hungry? Your next meal is 30 minutes away.</h1>
-      <p>Pick a dish, add it to your cart and we'll bring it to your door.</p>
-    </section>
-
-    <nav class="chips" id="chips" aria-label="Categories"></nav>
-
-    <section>
-      <h2 id="gridTitle">All dishes</h2>
-      <div class="grid" id="grid"></div>
-      <p class="empty" id="empty" hidden>No dishes match your search. Try another name or category.</p>
-    </section>
+    <div id="home">
+      <section class="hero">
+        <h1>Hungry? Your next meal is 30 minutes away.</h1>
+        <p>Pick a dish, add it to your cart and we'll bring it to your door.</p>
+      </section>
+      <nav class="chips" id="chips" aria-label="Cuisines"></nav>
+      <nav class="chips rests" id="rests" aria-label="Restaurants"></nav>
+      <div class="filters">
+        <label>Price
+          <select id="fPrice"><option value="any">Any</option><option value="lt150">Under ₹150</option><option value="mid">₹150 – ₹300</option><option value="gt300">Above ₹300</option></select>
+        </label>
+        <label>Rating
+          <select id="fRating"><option value="0">Any</option><option value="4">4.0+</option><option value="4.3">4.3+</option><option value="4.5">4.5+</option></select>
+        </label>
+        <button id="clearF" class="link-btn">Clear filters</button>
+      </div>
+      <section>
+        <h2 id="gridTitle">All dishes</h2>
+        <div class="grid" id="grid"></div>
+        <p class="empty" id="empty" hidden>No dishes match your filters. Try clearing them or searching something else.</p>
+      </section>
+    </div>
+    <div id="page" hidden></div>
   </main>
 
   <div class="overlay" id="overlay" hidden></div>
   <aside class="drawer" id="drawer" aria-label="Your cart" aria-hidden="true">
-    <div class="drawer-head">
-      <h2>Your cart</h2>
-      <button id="closeCart" aria-label="Close cart">✕</button>
-    </div>
+    <div class="drawer-head"><h2>Your cart</h2><button id="closeCart" aria-label="Close cart">✕</button></div>
     <ul class="cart-list" id="cartList"></ul>
     <div class="drawer-foot">
-      <div class="row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
-      <div class="row"><span>Delivery</span><span id="delivery">₹0</span></div>
-      <div class="row total"><span>Total</span><span id="total">₹0</span></div>
-      <button class="primary" id="checkout">Place order</button>
+      <form id="couponForm" class="coupon">
+        <input id="couponInput" placeholder="Coupon code" aria-label="Coupon code" autocomplete="off">
+        <button>Apply</button>
+      </form>
+      <div id="cartTotals"></div>
+      <button class="primary" id="checkout">Go to checkout</button>
     </div>
   </aside>
 
-  <section class="tracker" id="tracker" hidden>
-    <h3 id="trackTitle">Order placed</h3>
-    <ol id="steps">
-      <li>Order placed</li><li>Preparing</li><li>On the way</li><li>Delivered</li>
-    </ol>
-  </section>
-
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>
