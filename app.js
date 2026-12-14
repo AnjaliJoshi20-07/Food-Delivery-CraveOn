@@ -33,8 +33,10 @@ const DISHES = [
   [15, "Mango Lassi", "Drinks", 90, "🥤", "10 min", 6, 4.6],
 ].map(([id, name, cat, price, emoji, time, rest, rating]) => ({ id, name, cat, price, emoji, time, rest, rating, bg: BG[cat] }));
 const dishOf = id => DISHES.find(d => d.id === id);
+const NONVEG = [2, 9];
 const CATEGORIES = ["All", ...new Set(DISHES.map(d => d.cat))];
 const PRICE = { any: () => true, lt150: p => p < 150, mid: p => p >= 150 && p <= 300, gt300: p => p > 300 };
+const SORTS = { rel: () => 0, rating: (a, b) => b.rating - a.rating, plh: (a, b) => a.price - b.price, phl: (a, b) => b.price - a.price, time: (a, b) => parseInt(a.time) - parseInt(b.time) };
 const COUPONS = {
   WELCOME20: { label: "20% off up to ₹80", min: 200, calc: s => Math.min(Math.round(s * 0.2), 80) },
   CRAVE50: { label: "₹50 off", min: 300, calc: () => 50 },
@@ -44,10 +46,15 @@ const DELIVERY_FEE = 40, FREE_DELIVERY_ABOVE = 500, GST = 0.05;
 const STAGES = ["Placed", "Confirmed", "Preparing", "Out for Delivery", "Delivered"], STAGE_AT = [0, 10, 25, 50, 90];
 
 // ---------- State ----------
-const f = { cat: "All", rest: 0, price: "any", rating: 0, q: "", saved: false };
+const f = { cat: "All", rest: 0, price: "any", rating: 0, q: "", saved: false, veg: false, sort: "rel" };
 let cart = store.get("cart", []), coupon = store.get("coupon", null), favs = store.get("favs", []);
 
 // ---------- Home: search, filters, grid ----------
+function qtyCtl(id) {
+  const q = cart.find(i => i.id === id)?.qty;
+  return q ? `<div class="qty step"><button data-dec="${id}" aria-label="Remove one">−</button><span>${q}</span><button data-inc="${id}" aria-label="Add one">+</button></div>`
+           : `<button class="add" data-add="${id}">Add</button>`;
+}
 function renderHome() {
   $("chips").innerHTML = CATEGORIES.map(c => `<button class="chip ${c === f.cat ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
   const q = f.q.trim().toLowerCase();
@@ -56,20 +63,20 @@ function renderHome() {
   const list = DISHES.filter(d => {
     const r = restOf(d.rest);
     return (f.cat === "All" || d.cat === f.cat) && (!f.rest || d.rest === f.rest) && (!f.saved || favs.includes(d.id)) &&
-      d.rating >= f.rating && PRICE[f.price](d.price) && (!q || (d.name + d.cat + r.name + r.cuisine).toLowerCase().includes(q));
-  });
+      d.rating >= f.rating && PRICE[f.price](d.price) && (!f.veg || !NONVEG.includes(d.id)) && (!q || (d.name + d.cat + r.name + r.cuisine).toLowerCase().includes(q));
+  }).sort(SORTS[f.sort]);
   $("gridTitle").textContent = f.saved ? "Saved dishes" : f.rest ? restOf(f.rest).name : f.cat === "All" ? "All dishes" : f.cat;
   $("empty").hidden = list.length > 0;
   $("empty").textContent = f.saved && !favs.length ? "You haven't saved any dishes yet. Tap the ♡ on a dish to save it." : "No dishes match your filters. Try clearing them or searching something else.";
   $("grid").innerHTML = list.map(d => `
     <article class="card">
       <button class="heart ${favs.includes(d.id) ? "on" : ""}" data-fav="${d.id}" aria-label="${favs.includes(d.id) ? "Remove from" : "Save to"} favourites">${favs.includes(d.id) ? "♥" : "♡"}</button>
-      <div class="pic" style="background:${d.bg}" aria-hidden="true">${d.emoji}</div>
+      <div class="pic" style="background:radial-gradient(circle at 30% 25%, #fff9 0, ${d.bg} 70%)" aria-hidden="true"><span class="emo">${d.emoji}</span><span class="rate">★ ${d.rating}</span></div>
       <div class="body">
-        <h3>${d.name}</h3>
+        <h3><i class="vd ${NONVEG.includes(d.id) ? "nv" : ""}" title="${NONVEG.includes(d.id) ? "Non-veg" : "Veg"}"></i>${d.name}</h3>
         <span class="meta">${esc(restOf(d.rest).name)} · ${d.cat}</span>
-        <span class="meta">★ ${d.rating} · ${d.time}</span>
-        <div class="foot"><span class="price">${rupee(d.price)}</span><button class="add" data-add="${d.id}">Add</button></div>
+        <span class="meta">⏱ ${d.time}</span>
+        <div class="foot"><span class="price">${rupee(d.price)}</span>${qtyCtl(d.id)}</div>
       </div>
     </article>`).join("");
   $("savedBtn").setAttribute("aria-pressed", f.saved);
@@ -133,6 +140,10 @@ function renderCart() {
   const t2 = totals();
   $("cartTotals").innerHTML = rows(t2) + (coupon ? `<p class="applied">${coupon}: ${COUPONS[coupon].label} <button class="link-btn" id="rmCoupon">Remove</button></p>` : "");
   $("checkout").disabled = !cart.length;
+  const n = cart.reduce((s, i) => s + i.qty, 0);
+  $("cartBar").hidden = !n;
+  $("cartBar").textContent = `🛒 ${n} item${n > 1 ? "s" : ""} · ${rupee(t2.total)} — View cart`;
+  if (!$("home").hidden) renderHome();
   if (location.hash === "#/checkout") pageCheckout();
 }
 function applyCoupon(e) {
@@ -199,7 +210,7 @@ function pageOrders() {
   const os = store.get("orders", []);
   $("page").innerHTML = `<h2>Your orders</h2>` + (os.length ? os.map(o => `<div class="panel order"><div><b>${o.id}</b> · ${new Date(o.at).toLocaleString()}<br>
     <small>${o.items.map(i => `${i.name} × ${i.qty}`).join(", ")}</small></div>
-    <div class="r"><b>${rupee(o.t.total)}</b><br><span class="badge">${STAGES[stageOf(o)]}</span><br><a href="#/track/${o.id}">Track order</a></div></div>`).join("")
+    <div class="r"><b>${rupee(o.t.total)}</b><br><span class="badge">${STAGES[stageOf(o)]}</span><br><a href="#/track/${o.id}">Track order</a> · <button class="link-btn" data-reorder="${o.id}">Order again</button></div></div>`).join("")
     : `<div class="panel"><p>No orders yet. Your placed orders will show up here.</p><a class="primary link" href="#/">Browse dishes</a></div>`);
 }
 let tick, lastStage;
@@ -225,7 +236,7 @@ function pageTrack(id) {
 function route() {
   clearInterval(tick);
   const h = location.hash || "#/", home = h === "#/";
-  $("home").hidden = !home; $("page").hidden = home;
+  $("home").hidden = !home; $("page").hidden = home; document.body.dataset.page = home ? "home" : "other";
   if (h === "#/checkout") pageCheckout();
   else if (h === "#/orders") pageOrders();
   else if (h.startsWith("#/track/")) pageTrack(h.slice(8));
@@ -241,10 +252,21 @@ $("rests").addEventListener("click", e => { if (e.target.dataset.rest) { const r
 $("grid").addEventListener("click", e => {
   if (e.target.dataset.add) addToCart(Number(e.target.dataset.add));
   if (e.target.dataset.fav) toggleFav(Number(e.target.dataset.fav));
+  if (e.target.dataset.inc) changeQty(Number(e.target.dataset.inc), 1);
+  if (e.target.dataset.dec) changeQty(Number(e.target.dataset.dec), -1);
 });
 $("fPrice").addEventListener("change", e => { f.price = e.target.value; renderHome(); });
 $("fRating").addEventListener("change", e => { f.rating = Number(e.target.value); renderHome(); });
-$("clearF").addEventListener("click", () => { Object.assign(f, { cat: "All", rest: 0, price: "any", rating: 0, q: "", saved: false }); $("fPrice").value = "any"; $("fRating").value = "0"; $("search").value = ""; renderHome(); });
+$("vegOnly").addEventListener("change", e => { f.veg = e.target.checked; renderHome(); });
+$("fSort").addEventListener("change", e => { f.sort = e.target.value; renderHome(); });
+$("explore").addEventListener("click", () => $("chips").scrollIntoView({ behavior: "smooth" }));
+$("cartBar").addEventListener("click", () => toggleCart(true));
+$("promos").addEventListener("click", e => {
+  const b = e.target.closest("[data-code]"); if (!b) return;
+  if (!cart.length) return toast(`Add some dishes first, then apply ${b.dataset.code}`, "error");
+  $("couponInput").value = b.dataset.code; applyCoupon({ preventDefault() {} });
+});
+$("clearF").addEventListener("click", () => { Object.assign(f, { cat: "All", rest: 0, price: "any", rating: 0, q: "", saved: false, veg: false, sort: "rel" }); $("vegOnly").checked = false; $("fSort").value = "rel"; $("fPrice").value = "any"; $("fRating").value = "0"; $("search").value = ""; renderHome(); });
 $("search").addEventListener("input", e => { f.q = e.target.value; goHome(); renderHome(); });
 $("savedBtn").addEventListener("click", () => { f.saved = !f.saved; goHome(); renderHome(); });
 $("cartList").addEventListener("click", e => {
@@ -260,6 +282,12 @@ $("checkout").addEventListener("click", () => { toggleCart(false); location.hash
 $("page").addEventListener("submit", e => { if (e.target.id === "addrForm") saveAddress(e); });
 $("page").addEventListener("click", e => {
   if (e.target.id === "placeOrder") placeOrder();
+  if (e.target.dataset.reorder) {
+    const o = store.get("orders", []).find(x => x.id === e.target.dataset.reorder); let n = 0;
+    (o?.items || []).forEach(it => { const d = DISHES.find(x => x.name === it.name); if (d) { const c = cart.find(i => i.id === d.id); c ? (c.qty += it.qty) : cart.push({ id: d.id, qty: it.qty }); n++; } });
+    renderCart();
+    n ? (toast("Items added to your cart"), toggleCart(true)) : toast("Those dishes are no longer available", "error");
+  }
   if (e.target.dataset.deladdr) { store.set("addresses", store.get("addresses", []).filter(a => a.id !== Number(e.target.dataset.deladdr))); toast("Address deleted"); pageCheckout(); }
 });
 $("page").addEventListener("change", e => { if (e.target.name === "addr") store.set("addrSel", Number(e.target.value)); });
@@ -267,5 +295,6 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") toggleCart(f
 window.addEventListener("hashchange", route);
 
 // ---------- Init ----------
+$("promos").innerHTML = Object.entries(COUPONS).map(([k, c]) => `<button class="promo" data-code="${k}"><b>${k}</b><span>${c.label}${c.min ? ` · min ₹${c.min}` : ""}</span></button>`).join("");
 renderCart();
 route();

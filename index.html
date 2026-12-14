@@ -25,9 +25,14 @@
   <main>
     <div id="home">
       <section class="hero">
-        <h1>Hungry? Your next meal is 30 minutes away.</h1>
-        <p>Pick a dish, add it to your cart and we'll bring it to your door.</p>
+        <span class="eyebrow">🔥 Free delivery on orders above ₹500</span>
+        <h1>Crave it. Click it. <em>Devour it.</em></h1>
+        <p>Hot, fresh and fast from the best kitchens near you, straight to your door.</p>
+        <button class="cta" id="explore">Explore the menu →</button>
+        <div class="stats"><div><b>15</b>dishes</div><div><b>6</b>restaurants</div><div><b>30 min</b>avg. delivery</div></div>
+        <span class="float f1" aria-hidden="true">🍕</span><span class="float f2" aria-hidden="true">🍔</span><span class="float f3" aria-hidden="true">🍜</span>
       </section>
+      <div class="promos" id="promos" aria-label="Offers"></div>
       <nav class="chips" id="chips" aria-label="Cuisines"></nav>
       <nav class="chips rests" id="rests" aria-label="Restaurants"></nav>
       <div class="filters">
@@ -37,6 +42,8 @@
         <label>Rating
           <select id="fRating"><option value="0">Any</option><option value="4">4.0+</option><option value="4.3">4.3+</option><option value="4.5">4.5+</option></select>
         </label>
+        <label class="tog"><input type="checkbox" id="vegOnly"> Veg only</label>
+        <label>Sort by <select id="fSort"><option value="rel">Relevance</option><option value="rating">Rating</option><option value="time">Delivery time</option><option value="plh">Price: low to high</option><option value="phl">Price: high to low</option></select></label>
         <button id="clearF" class="link-btn">Clear filters</button>
       </div>
       <section>
@@ -62,6 +69,7 @@
     </div>
   </aside>
 
+  <button class="cartbar" id="cartBar" hidden></button>
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
